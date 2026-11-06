@@ -31,7 +31,8 @@ jobs:
               env:
                 EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
                 EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
-                RECIPIENT_EMAIL_ADDRESS: ${{ secrets.RECIPIENT_EMAIL_ADDRESS }}
+                RECIPIENT_EMAIL_ADDRESS_1: ${{ secrets.RECIPIENT_EMAIL_ADDRESS_1 }}
+                RECIPIENT_EMAIL_ADDRESS_2: ${{ secrets.RECIPIENT_EMAIL_ADDRESS_2 }}
               run: python main.py
             - name: Copy potentially modified db back to state
               run: cp jobs.db state/jobs.db
