@@ -28,31 +28,56 @@ def send_email(jobs):
             os.getenv("RECIPIENT_EMAIL_ADDRESS_1"),
             os.getenv("RECIPIENT_EMAIL_ADDRESS_2"),
         )
-        if address is not None
+        if address
     ]
+    if not recipients:
+        print("No email recipients configured; skipping email.")
+        return
+
+    email_address = os.getenv("EMAIL_ADDRESS", "")
+    email_app_password = os.getenv("EMAIL_APP_PASSWORD", "")
+    if not email_address or not email_app_password:
+        print("Email credentials not configured; skipping email.")
+        return
+
     message = EmailMessage()
-    message["From"] = os.getenv("EMAIL_ADDRESS")
+    message["From"] = email_address
     message["To"] = ", ".join(recipients)
 
     count = len(jobs)
     message["Subject"] = f"💻 New SWE Internship{'s' if count > 1 else ''}"
 
-    # Text fallback
-    message_content = f"New internship posting{'s' if count > 1 else ''} found! Apply ASAP to give yourself the best chances😊\n\n"
+    def job_value(job, key, default=""):
+        return (job or {}).get(key, default)
+
+    message_content = (
+        f"New internship posting{'s' if count > 1 else ''} found! "
+        "Apply ASAP to give yourself the best chances😊\n\n"
+    )
     for job in jobs:
+        title = job_value(job, "title", "Unknown title")
+        company = job_value(job, "company", "Unknown company")
+        city = job_value(job, "city", "Unknown city")
+        country = job_value(job, "country", "Unknown country")
+        posting_date = job_value(job, "posting_date", "Unknown date")
+        link = job_value(job, "link", "")
         message_content += (
-            f"{job["title"]}\n"
-            f"{job["company"]}\n"
-            f"{job["city"]}, {job["country"]}\n"
-            f"Posting Date: {job["posting_date"]}\n"
-            f"Apply Here: {job["link"]}\n\n"
+            f"{title}\n"
+            f"{company}\n"
+            f"{city}, {country}\n"
+            f"Posting Date: {posting_date}\n"
+            f"Apply Here: {link}\n\n"
         )
     message.set_content(message_content)
 
-    # HTML version
     job_cards = ""
-
     for job in jobs:
+        title = job_value(job, "title", "Unknown title")
+        company = job_value(job, "company", "Unknown company")
+        city = job_value(job, "city", "Unknown city")
+        country = job_value(job, "country", "Unknown country")
+        posting_date = job_value(job, "posting_date", "Unknown date")
+        link = job_value(job, "link", "")
         job_cards += f"""
         <div style="
             border: 1px solid #ddd;
@@ -61,16 +86,16 @@ def send_email(jobs):
             margin-bottom: 16px;
         ">
             <h2 style="margin: 0 0 6px 0; font-size: 18px;">
-                {job["title"]}
+               {title}
             </h2>
 
             <p style="margin: 0 0 12px 0; color: #555;">
-                <strong>{job["company"]}</strong><br>
-                📍 {job["city"]}, {job["country"]}<br>
-                📅 Posted {job["posting_date"]}
+               <strong>{company}</strong><br>
+               📍 {city}, {country}<br>
+               📅 Posted {posting_date}
             </p>
 
-            <a href="{job["link"]}"
+            <a href="{link}"
                style="
                    display: inline-block;
                    padding: 10px 16px;
@@ -80,11 +105,11 @@ def send_email(jobs):
                    border-radius: 6px;
                    font-weight: bold;
                ">
-                Apply →
+               Apply →
             </a>
         </div>
         """
-    
+
     html_content = f"""
     <html>
         <body style="
@@ -95,19 +120,19 @@ def send_email(jobs):
             color: #111;
         ">
             <p style="color: #555; margin-top: 0; margin-bottom: 25px;">
-                Found <strong>{count}</strong> new
-                internship posting{'s' if count != 1 else ''}.
-                Apply ASAP to give yourself the best chances 😊
+               Found <strong>{count}</strong> new
+               internship posting{'s' if count != 1 else ''}.
+               Apply ASAP to give yourself the best chances 😊
             </p>
 
             {job_cards}
 
             <p style="
-                color: #999;
-                font-size: 12px;
-                margin-top: 30px;
+               color: #999;
+               font-size: 12px;
+               margin-top: 30px;
             ">
-                Internship Monitor
+               Internship Monitor
             </p>
         </body>
     </html>
@@ -115,13 +140,8 @@ def send_email(jobs):
 
     message.add_alternative(html_content, subtype="html")
 
-
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-        smtp.login(
-            os.getenv("EMAIL_ADDRESS"),
-            os.getenv("EMAIL_APP_PASSWORD")
-        )
-
+        smtp.login(email_address, email_app_password)
         smtp.send_message(message)
 
 if __name__ == '__main__':
@@ -130,10 +150,15 @@ if __name__ == '__main__':
     all_jobs = find_all_jobs()
     
     for job in all_jobs:
-        if not job_exists(job["id"], job["company"]):
+        job_id = (job or {}).get("id", "")
+        company = (job or {}).get("company", "")
+        title = (job or {}).get("title", "")
+        if not job_id or not company:
+            continue
+        if not job_exists(job_id, company):
             # Add job to alert list and then add to db
             new_jobs.append(job)
-            insert_job(job["id"], job["company"], job["title"])
+            insert_job(job_id, company, title)
     
     if len(new_jobs) > 0:
         send_email(new_jobs)

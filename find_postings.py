@@ -22,24 +22,30 @@ def find_td_jobs():
         print("Failed to fetch TD jobs.")
         return
     res_json = res.json()
-    jobs = res_json["jobPostings"]
-    filtered_jobs = filter(lambda x: "software" in x["title"].lower() or "developer" in x["title"].lower() or "machine learning" in x["title"].lower(), jobs)
+    jobs = res_json.get("jobPostings", [])
+    filtered_jobs = filter(
+        lambda x: "software" in str(x.get("title", "")).lower()
+        or "developer" in str(x.get("title", "")).lower()
+        or "machine learning" in str(x.get("title", "")).lower(),
+        jobs,
+    )
 
     for job in filtered_jobs:
-        location  = job["locationsText"]
-        location_split = location.split(",")
+        location = str(job.get("locationsText", "")).strip()
+        location_split = [part.strip() for part in location.split(",") if part.strip()]
         if len(location_split) > 1:
             city = location_split[0]
             country = location_split[1]
         else:
-            city = location_split[0]
+            city = location_split[0] if location_split else ""
             country = ""
+        bullet_fields = job.get("bulletFields", [])
         td_jobs.append({
-            "id": job["bulletFields"][0],
+            "id": bullet_fields[0] if bullet_fields else "",
             "company": "TD",
             "posting_date": str(today),
-            "title": job["title"],
-            "link": root_job_path + job["externalPath"],
+            "title": job.get("title", ""),
+            "link": root_job_path + str(job.get("externalPath", "")),
             "city": city,
             "country": country
         })
@@ -67,25 +73,26 @@ def find_ibm_jobs():
         print("Failed to fetch IBM jobs")
         return
     res_json = res.json()
-    jobs = res_json["hits"]["hits"]
-    
+    jobs = res_json.get("hits", {}).get("hits", [])
+
     for job in jobs:
-        location = job["_source"]["field_keyword_19"]
-        location_split = location.split(",")
+        source = job.get("_source", {})
+        location = str(source.get("field_keyword_19", "")).strip()
+        location_split = [part.strip() for part in location.split(",") if part.strip()]
 
         if len(location_split) == 1:
-            city = location_split[0]
+            city = location_split[0] if location_split else ""
             country = ""
         else:
-            city = location_split[0]
-            country = location_split[1]
+            city = location_split[0] if location_split else ""
+            country = location_split[1] if len(location_split) > 1 else ""
 
         ibm_jobs.append({
-            "id": job["_id"],
+            "id": job.get("_id", ""),
             "company": "IBM",
             "posting_date": str(today),
-            "title": job["_source"]["title"],
-            "link": job["_source"]["url"],
+            "title": source.get("title", ""),
+            "link": source.get("url", ""),
             "city": city,
             "country": country
         })
@@ -132,19 +139,24 @@ def find_rbc_jobs():
         return
     res_json = res.json()
 
-    jobs = res_json["eagerLoadRefineSearch"]["data"]["jobs"]
+    jobs = res_json.get("eagerLoadRefineSearch", {}).get("data", {}).get("jobs", [])
 
-    relevant_jobs = filter(lambda x: "software" in x["title"].lower() or "developer" in x["title"].lower() or "amplify" in x["title"].lower(), jobs)
+    relevant_jobs = filter(
+        lambda x: "software" in str(x.get("title", "")).lower()
+        or "developer" in str(x.get("title", "")).lower()
+        or "amplify" in str(x.get("title", "")).lower(),
+        jobs,
+    )
 
     for job in relevant_jobs:
         rbc_jobs.append({
-            "id": job["jobId"],
+            "id": job.get("jobId", ""),
             "company": "RBC",
             "posting_date": str(today),
-            "title": job["title"],
-            "link": job["applyUrl"],
-            "city": job["cityState"],
-            "country": job["country"]
+            "title": job.get("title", ""),
+            "link": job.get("applyUrl", ""),
+            "city": job.get("cityState", ""),
+            "country": job.get("country", "")
         })
     return rbc_jobs
 
@@ -165,18 +177,23 @@ def find_wealthsimple_jobs():
         return
     json_data = res.json()
 
-    job_postings = json_data["data"]["jobBoard"]["jobPostings"]
+    job_postings = json_data.get("data", {}).get("jobBoard", {}).get("jobPostings", [])
 
-    tech_internship_postings = list(filter(lambda x: x["employmentType"] == "Intern" and x["teamId"] in valid_teamIds, job_postings))
+    tech_internship_postings = list(
+        filter(
+            lambda x: x.get("employmentType") == "Intern" and x.get("teamId") in valid_teamIds,
+            job_postings,
+        )
+    )
 
     for job in tech_internship_postings:
         wealthsimple_jobs.append({
-            "id": job["id"],
+            "id": job.get("id", ""),
             "company": "Wealthsimple",
             "posting_date": str(today),
-            "title": job["title"],
+            "title": job.get("title", ""),
             "link": "https://jobs.ashbyhq.com/wealthsimple?departmentId=75086480-176b-4527-8647-141db967afb2&employmentType=Intern",
-            "city": job["locationName"],
+            "city": job.get("locationName", ""),
             "country": ""
         })
     return wealthsimple_jobs
@@ -225,18 +242,18 @@ def find_amazon_jobs():
         print("Failed to fetch Amazon jobs")
         return
     json_data = res.json()
-    job_list = json_data["searchHits"]
+    job_list = json_data.get("searchHits", [])
 
     for job in job_list:
-        fields = job["fields"]
+        fields = job.get("fields", {})
         amazon_jobs.append({
-            "id": fields["icimsJobId"][0],
+            "id": (fields.get("icimsJobId", [""])[0]),
             "company": "Amazon",
-            "posting_date": fields["createdDate"][0],
-            "title": fields["title"][0],
-            "link": fields["urlNextStep"][0],
-            "city": fields["city"][0],
-            "country": fields["country"][0]
+            "posting_date": fields.get("createdDate", [str(today)])[0],
+            "title": fields.get("title", [""])[0],
+            "link": fields.get("urlNextStep", [""])[0],
+            "city": fields.get("city", [""])[0],
+            "country": fields.get("country", [""])[0]
         })
     return amazon_jobs
 
@@ -300,12 +317,15 @@ def find_scotiabank_jobs():
         # Fall back to the numeric ID at the end of the URL.
         url_match = re.search(r"/(\d+)/?(?:\?.*)?$", detail_url)
         job_id = requisition_id or (url_match.group(1) if url_match else detail_url)
-        location_fields = location.split(',')
-        if len(location_fields) == 3:
+        location_fields = [part.strip() for part in location.split(',') if part.strip()]
+        if len(location_fields) >= 3:
             city = location_fields[0]
-            country = location_fields[2]
+            country = location_fields[-1]
+        elif len(location_fields) == 2:
+            city = location_fields[0]
+            country = location_fields[1]
         else:
-            city = ''
+            city = location_fields[0] if location_fields else ''
             country = ''
 
         scotiabank_jobs.append({
