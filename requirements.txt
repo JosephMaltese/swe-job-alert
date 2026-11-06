@@ -1,2 +1,5 @@
 requests
 python-dotenv
+bs4
+re
+urllib.parse

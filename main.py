@@ -22,9 +22,17 @@ from find_postings import find_all_jobs
 load_dotenv()
 
 def send_email(jobs):
+    recipients = [
+        address
+        for address in (
+            os.getenv("RECIPIENT_EMAIL_ADDRESS_1"),
+            os.getenv("RECIPIENT_EMAIL_ADDRESS_2"),
+        )
+        if address is not None
+    ]
     message = EmailMessage()
     message["From"] = os.getenv("EMAIL_ADDRESS")
-    message["To"] = os.getenv("RECIPIENT_EMAIL_ADDRESS")
+    message["To"] = ", ".join(recipients)
 
     count = len(jobs)
     message["Subject"] = f"💻 New SWE Internship{'s' if count > 1 else ''}"

@@ -1,5 +1,8 @@
 import requests
 from datetime import date
+from bs4 import BeautifulSoup
+import re
+from urllib.parse import urljoin
 
 today = date.today()
 
@@ -237,6 +240,86 @@ def find_amazon_jobs():
         })
     return amazon_jobs
 
+
+def find_scotiabank_jobs():
+    scotiabank_jobs = []
+    url = (
+        "https://jobs.scotiabank.com/go/Student-&-New-Grad-Jobs/"
+        "2298417/?q=&sortColumn=referencedate&sortDirection=desc"
+    )
+
+    res = requests.get(url, timeout=10)
+    res.raise_for_status()
+
+    soup = BeautifulSoup(res.text, "html.parser")
+    search_results_table = soup.find("table", id="searchresults")
+
+    if not search_results_table:
+        return scotiabank_jobs
+
+    table_body = search_results_table.find("tbody")
+    if not table_body:
+        return scotiabank_jobs
+
+    for row in table_body.find_all("tr"):
+        data = row.select_one(".colTitle div")
+        if not data:
+            continue
+
+        link_and_title = data.select_one(".jobTitle a")
+        if not link_and_title:
+            continue
+
+        title = link_and_title.get_text(" ", strip=True)
+        casefold_title = title.casefold()
+
+        if not any(word in casefold_title for word in ("software", "developer", "velocity")):
+            continue
+
+        href = link_and_title.get("href")
+        if not href:
+            continue
+
+        detail_url = urljoin(url, href)
+
+        location_tag = data.select_one(".jobLocation span")
+        location = location_tag.get_text(" ", strip=True) if location_tag else ""
+
+        date_tag = data.select_one(".jobDate")
+        job_date = date_tag.get_text(" ", strip=True) if date_tag else ""
+
+        # The requisition ID is shown on the detail page.
+        detail_res = requests.get(detail_url, timeout=10)
+        detail_res.raise_for_status()
+        detail_soup = BeautifulSoup(detail_res.text, "html.parser")
+        detail_text = detail_soup.get_text(" ", strip=True)
+
+        match = re.search(r"Requisition ID:\s*(\d+)", detail_text)
+        requisition_id = match.group(1) if match else None
+
+        # Fall back to the numeric ID at the end of the URL.
+        url_match = re.search(r"/(\d+)/?(?:\?.*)?$", detail_url)
+        job_id = requisition_id or (url_match.group(1) if url_match else detail_url)
+        location_fields = location.split(',')
+        if len(location_fields) == 3:
+            city = location_fields[0]
+            country = location_fields[2]
+        else:
+            city = ''
+            country = ''
+
+        scotiabank_jobs.append({
+            "id": job_id,
+            "company": "Scotiabank",
+            "posting_date": job_date,
+            "title": title,
+            "link": detail_url,
+            "city": city,
+            "country": country
+        })
+    print(scotiabank_jobs)
+    return scotiabank_jobs
+
 def find_all_jobs():
     all_jobs = []
 
@@ -254,5 +337,8 @@ def find_all_jobs():
 
     td_jobs = find_td_jobs()
     all_jobs += td_jobs
+
+    scotiabank_jobs = find_scotiabank_jobs()
+    all_jobs += scotiabank_jobs
 
     return all_jobs
