@@ -19,9 +19,13 @@ def find_td_jobs():
         },
         timeout=10)
     if res.status_code != 200:
-        print("Failed to fetch TD jobs.")
-        return
-    res_json = res.json()
+        print(f"Fetching TD jobs request failed with response code {res.status_code}")
+        return []
+    try:
+        res_json = res.json()
+    except requests.exceptions.JSONDecodeError:
+            print("TD returned a successful status but not valid JSON.")
+            return []
     jobs = res_json.get("jobPostings", [])
     filtered_jobs = filter(
         lambda x: "software" in str(x.get("title", "")).lower()
@@ -70,9 +74,13 @@ def find_ibm_jobs():
         },
         timeout=10)
     if res.status_code != 200:
-        print("Failed to fetch IBM jobs")
-        return
-    res_json = res.json()
+        print(f"Fetch IBM jobs request failed with status {res.status_code}")
+        return []
+    try:
+        res_json = res.json()
+    except requests.exceptions.JSONDecodeError:
+        print("IBM returned a successful status but not valid JSON.")
+        return []
     jobs = res_json.get("hits", {}).get("hits", [])
 
     for job in jobs:
@@ -136,8 +144,12 @@ def find_rbc_jobs():
     
     if (res.status_code != 200):
         print("Failed to fetch RBC jobs")
-        return
-    res_json = res.json()
+        return []
+    try:
+        res_json = res.json()
+    except:
+        print("RBC returned a successful status but not valid JSON.")
+        return []
 
     jobs = res_json.get("eagerLoadRefineSearch", {}).get("data", {}).get("jobs", [])
 
@@ -174,8 +186,12 @@ def find_wealthsimple_jobs():
     )
     if res.status_code != 200:
         print("Failed to fetch Wealthsimple jobs")
-        return
-    json_data = res.json()
+        return []
+    try:
+        json_data = res.json()
+    except:
+        print("Wealthsimple returned a successful status but not valid JSON.")
+        return []
 
     job_postings = json_data.get("data", {}).get("jobBoard", {}).get("jobPostings", [])
 
@@ -240,8 +256,12 @@ def find_amazon_jobs():
 
     if res.status_code != 200:
         print("Failed to fetch Amazon jobs")
-        return
-    json_data = res.json()
+        return []
+    try:
+        json_data = res.json()
+    except:
+        print("Amazon returned a successful status but not valid JSON.")
+        return []
     job_list = json_data.get("searchHits", [])
 
     for job in job_list:
