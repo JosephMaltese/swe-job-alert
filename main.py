@@ -148,6 +148,7 @@ if __name__ == '__main__':
     new_jobs = []
     initialize_database()
     all_jobs = find_all_jobs()
+    print("Found the following jobs:", all_jobs)
     
     for job in all_jobs:
         job_id = (job or {}).get("id", "")

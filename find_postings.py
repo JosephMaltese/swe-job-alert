@@ -357,7 +357,6 @@ def find_scotiabank_jobs():
             "city": city,
             "country": country
         })
-    print(scotiabank_jobs)
     return scotiabank_jobs
 
 def find_all_jobs():
