@@ -23,9 +23,9 @@ def find_td_jobs():
         return []
     try:
         res_json = res.json()
-    except requests.exceptions.JSONDecodeError:
-            print("TD returned a successful status but not valid JSON.")
-            return []
+    except Exception as e:
+        print(f"TD returned a successful status but not valid JSON: {e}")
+        return []
     jobs = res_json.get("jobPostings", [])
     filtered_jobs = filter(
         lambda x: "software" in str(x.get("title", "")).lower()
@@ -78,8 +78,8 @@ def find_ibm_jobs():
         return []
     try:
         res_json = res.json()
-    except requests.exceptions.JSONDecodeError:
-        print("IBM returned a successful status but not valid JSON.")
+    except Exception as e:
+        print(f"IBM returned a successful status but not valid JSON: {e}")
         return []
     jobs = res_json.get("hits", {}).get("hits", [])
 
@@ -147,8 +147,8 @@ def find_rbc_jobs():
         return []
     try:
         res_json = res.json()
-    except:
-        print("RBC returned a successful status but not valid JSON.")
+    except Exception as e:
+        print(f"RBC returned a successful status but not valid JSON: {e}")
         return []
 
     jobs = res_json.get("eagerLoadRefineSearch", {}).get("data", {}).get("jobs", [])
@@ -189,8 +189,8 @@ def find_wealthsimple_jobs():
         return []
     try:
         json_data = res.json()
-    except:
-        print("Wealthsimple returned a successful status but not valid JSON.")
+    except Exception as e:
+        print(f"Wealthsimple returned a successful status but not valid JSON: {e}")
         return []
 
     job_postings = json_data.get("data", {}).get("jobBoard", {}).get("jobPostings", [])
@@ -259,8 +259,8 @@ def find_amazon_jobs():
         return []
     try:
         json_data = res.json()
-    except:
-        print("Amazon returned a successful status but not valid JSON.")
+    except Exception as e:
+        print(f"Amazon returned a successful status but not valid JSON: {e}")
         return []
     job_list = json_data.get("searchHits", [])
 
