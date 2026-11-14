@@ -286,7 +286,11 @@ def find_scotiabank_jobs():
     )
 
     res = requests.get(url, timeout=10)
-    res.raise_for_status()
+    try:
+        res.raise_for_status()
+    except:
+        print("Non-200 status code returned when fetching scotiabank jobs")
+        return scotiabank_jobs
 
     soup = BeautifulSoup(res.text, "html.parser")
     search_results_table = soup.find("table", id="searchresults")
@@ -327,7 +331,11 @@ def find_scotiabank_jobs():
 
         # The requisition ID is shown on the detail page.
         detail_res = requests.get(detail_url, timeout=10)
-        detail_res.raise_for_status()
+        try:
+            detail_res.raise_for_status()
+        except:
+            print("Non-200 status code returned when fetching details for a scotiabank job")
+            continue
         detail_soup = BeautifulSoup(detail_res.text, "html.parser")
         detail_text = detail_soup.get_text(" ", strip=True)
 
