@@ -162,6 +162,7 @@ if __name__ == '__main__':
             insert_job(job_id, company, title)
     
     if len(new_jobs) > 0:
+        print("New jobs found:", len(new_jobs))
         send_email(new_jobs)
     else:
         print("No email sent")
